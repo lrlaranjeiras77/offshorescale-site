@@ -5,53 +5,37 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Offshore Scale Web</title>
 <meta name="description" content="Offshore Scale na web: os mesmos dados e as mesmas regras do app do iPhone.">
-<meta name="theme-color" content="#0B2545">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<header class="top">
-  <div class="brand"><img src="favicon.png" alt=""><span>Offshore Scale</span><small>web</small></div>
-  <div class="who">
-    <span id="sync-state" class="sync"></span>
-    <select id="profile-picker" hidden aria-label="Perfil"></select>
-    <div id="apple-sign-out-button"></div>
-  </div>
-</header>
+<section id="welcome" class="welcome" hidden>
+  <img src="icon.png" alt="" class="hero-icon">
+  <h1>Offshore Scale</h1>
+  <p>Entre com o mesmo Apple ID do iPhone. O site lê os dados que o app guarda no seu iCloud e faz as contas com as mesmas regras do app.</p>
+  <div id="apple-sign-in-button" class="signin"></div>
+  <p id="signin-note" class="note"></p>
+  <button id="demo-button" class="link">Ver uma demonstração sem login</button>
+  <p class="note">Ainda não tem o app? <a href="https://apps.apple.com/br/app/offshore-scale/id6834449626">Baixe na App Store</a>.</p>
+  <p class="note foot"><a href="../privacidade.html">Privacidade</a> · <a href="../suporte.html">Suporte</a></p>
+</section>
 
-<main>
-  <section id="welcome" class="welcome" hidden>
-    <img src="icon.png" alt="" class="hero-icon">
-    <h1>Seus AF, HE e Banco de Horas também no computador</h1>
-    <p>Entre com o mesmo Apple ID do iPhone. O site lê os dados que o app guarda no seu iCloud e faz as contas com as mesmas regras do app.</p>
-    <div id="apple-sign-in-button" class="signin"></div>
-    <p id="signin-note" class="note"></p>
-    <button id="demo-button" class="link">Ver uma demonstração sem login</button>
-    <p class="note">Ainda não tem o app? <a href="https://apps.apple.com/br/app/offshore-scale/id6834449626">Baixe na App Store</a>.</p>
-  </section>
+<section id="loading" class="loading">Carregando…</section>
+<section id="error" class="error" hidden></section>
 
-  <section id="loading" class="loading">Carregando…</section>
-  <section id="error" class="error" hidden></section>
-
-  <section id="app" hidden>
-    <nav class="tabs" role="tablist">
-      <button data-tab="painel" class="active">Painel</button>
-      <button data-tab="calendario">Calendário</button>
-      <button data-tab="af">Extrato AF</button>
-      <button data-tab="bh">Banco de Horas</button>
-    </nav>
-    <div id="tab-painel" class="tab"></div>
-    <div id="tab-calendario" class="tab" hidden></div>
-    <div id="tab-af" class="tab" hidden></div>
-    <div id="tab-bh" class="tab" hidden></div>
-    <p class="note readonly">Nesta primeira versão o site só mostra os dados. Para lançar ou corrigir, use o app no iPhone: o site atualiza sozinho em alguns segundos.</p>
-  </section>
-</main>
-
-<footer class="foot">
-  <a href="../privacidade.html">Privacidade</a> · <a href="../suporte.html">Suporte</a> · <a href="https://apps.apple.com/br/app/offshore-scale/id6834449626">App Store</a>
-</footer>
-<script type="module" src="app.js?v=3"></script>
+<div id="app" hidden>
+  <main id="screen"></main>
+  <nav class="tabbar" id="tabbar">
+    <button data-tab="painel" class="on"><span class="ti" data-icon="gauge"></span><span>Painel</span></button>
+    <button data-tab="calendario"><span class="ti" data-icon="calendar"></span><span>Calendário</span></button>
+    <button data-tab="lancamentos"><span class="ti" data-icon="list"></span><span>Lançamentos</span></button>
+    <button data-tab="mais"><span class="ti" data-icon="ellipsis"></span><span>Mais</span></button>
+  </nav>
+</div>
+<div id="toast" class="toast" hidden></div>
+<div id="apple-sign-out-button" hidden></div>
+<script type="module" src="app.js?v=fcb8287137"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@ import { makeWasi } from './wasi.js';
 
 // Carrega o motor de regras (o mesmo código Swift do app iOS, compilado para WebAssembly).
 let ex = null;
-export async function loadEngine(url = 'engine.wasm?v=ce86ecb78f', onStep = () => {}) {
+export async function loadEngine(url = 'engine.wasm?v=dcf878db91', onStep = () => {}) {
   if (ex) return;
   if (typeof WebAssembly !== 'object') throw new Error('Este navegador está sem WebAssembly (no iPhone, o Modo de Isolamento desliga). Abra no Safari ou no Chrome.');
   const wasi = makeWasi();
@@ -43,4 +43,11 @@ export function compute(profileJSON, today) {
     const n = ex.ow_compute(pa, a.length, pb, b.length, 0);
     return readOut(n);
   } finally { ex.ow_free(pa); ex.ow_free(pb); }
+}
+
+/// Tela de consulta igual à do app: { screen: 'af'|'bh'|'day'|'entries', month, date, segment, today }.
+export function screen(req) {
+  const b = new TextEncoder().encode(JSON.stringify(req));
+  const p = put(b);
+  try { return readOut(ex.ow_screen(p, b.length)); } finally { ex.ow_free(p); }
 }
