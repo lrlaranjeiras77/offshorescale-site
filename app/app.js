@@ -16,13 +16,25 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 function show(section) {
   for (const id of ['welcome', 'loading', 'error', 'app']) $(id).hidden = id !== section;
+  if (section === 'loading') armWatchdog(); else clearTimeout(watchdog);
 }
+let stage = 'início';
+function step(text) { stage = text; $('loading').textContent = text; }
+// Nunca ficar em "Carregando…" para sempre: depois de 40 s mostra o erro com a etapa em que parou.
+let watchdog = null;
+function armWatchdog() {
+  clearTimeout(watchdog);
+  watchdog = setTimeout(() => { if (!$('loading').hidden) fail('O carregamento demorou demais (etapa: ' + stage + '). Confira a internet e toque em Tentar de novo.'); }, 40000);
+}
+window.addEventListener('error', (e) => fail('Erro no site: ' + (e.message || e.error)));
+window.addEventListener('unhandledrejection', (e) => fail('Erro no site: ' + (e.reason?.message || e.reason)));
 function fail(msg) { $('error').innerHTML = `<p>${esc(msg)}</p><button onclick="location.reload()">Tentar de novo</button>`; show('error'); }
 
 // ---------- Cálculo e telas ----------
 function recompute() {
   if (!state.profileJSON) return;
-  const out = compute(state.profileJSON, todayISO());
+  let out;
+  try { out = compute(state.profileJSON, todayISO()); } catch (e) { return fail('Erro no cálculo: ' + (e.message || e)); }
   if (out.error) return fail(out.error);
   state.data = out;
   if (!state.month) state.month = todayISO().slice(0, 7);
@@ -196,14 +208,19 @@ setInterval(() => { if (todayISO() !== lastDay) { lastDay = todayISO(); recomput
 async function startDemo() {
   state.mode = 'demo';
   show('loading');
-  const json = await (await fetch('demo.json')).text();
+  step('Abrindo a demonstração…');
+  const resp = await fetch('demo.json', { cache: 'no-cache' });
+  if (!resp.ok) return fail('Não foi possível abrir a demonstração (HTTP ' + resp.status + ').');
+  const json = await resp.text();
   state.profileJSON = json;
   setSync('Demonstração (dados fictícios)');
   recompute();
 }
 
 async function main() {
-  try { await loadEngine(); } catch (e) { return fail('Seu navegador não conseguiu carregar o motor de cálculo. Atualize o navegador e tente de novo.'); }
+  show('loading');
+  try { await loadEngine(undefined, step); } catch (e) { return fail(e.message || 'Seu navegador não conseguiu carregar o motor de cálculo. Atualize o navegador e tente de novo.'); }
+  step('Calculando…');
   $('demo-button').onclick = startDemo;
   if (new URLSearchParams(location.search).has('demo')) return startDemo();
   if (!cloudConfigured()) {

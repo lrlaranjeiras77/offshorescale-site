@@ -2,13 +2,17 @@ import { makeWasi } from './wasi.js';
 
 // Carrega o motor de regras (o mesmo código Swift do app iOS, compilado para WebAssembly).
 let ex = null;
-export async function loadEngine(url = 'engine.wasm?v=0b8c384552') {
+export async function loadEngine(url = 'engine.wasm?v=0b8c384552', onStep = () => {}) {
   if (ex) return;
+  if (typeof WebAssembly !== 'object') throw new Error('Este navegador está sem WebAssembly (no iPhone, o Modo de Isolamento desliga). Abra no Safari ou no Chrome.');
   const wasi = makeWasi();
-  const resp = await fetch(url);
-  const { instance } = WebAssembly.instantiateStreaming
-    ? await WebAssembly.instantiateStreaming(resp, wasi.imports)
-    : await WebAssembly.instantiate(await resp.arrayBuffer(), wasi.imports);
+  onStep('Baixando o motor de cálculo…');
+  const resp = await fetch(url, { cache: 'force-cache' });
+  if (!resp.ok) throw new Error('Falha ao baixar o motor de cálculo (HTTP ' + resp.status + ').');
+  // Sem instantiateStreaming: em alguns navegadores do iPhone ele trava com arquivos compactados.
+  const bytes = await resp.arrayBuffer();
+  onStep('Preparando o motor de cálculo…');
+  const { instance } = await WebAssembly.instantiate(bytes, wasi.imports);
   wasi.setMemory(instance.exports.memory);
   instance.exports._initialize?.();
   ex = instance.exports;
