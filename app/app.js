@@ -1,4 +1,4 @@
-import { loadEngine, compute } from './engine.js';
+import { loadEngine, compute, month as monthMarks } from './engine.js?v=ce86ecb78f';
 import { CONFIG } from './config.js';
 import { setUpCloud, pullChanges, cloudProfiles, cloudConfigured } from './cloud.js';
 
@@ -6,7 +6,7 @@ const $ = (id) => document.getElementById(id);
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const WEEKDAYS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
 
-const state = { mode: null, profileJSON: null, profileId: null, data: null, month: null, lastSync: null };
+const state = { yearMode: false, mode: null, profileJSON: null, profileId: null, data: null, month: null, lastSync: null };
 
 function todayISO() {
   const d = new Date();
@@ -32,7 +32,7 @@ function fail(msg) { $('error').innerHTML = `<p>${esc(msg)}</p><button onclick="
 
 // ---------- Cálculo e telas ----------
 function recompute() {
-  if (!state.profileJSON) return;
+  if (!state.profileJSON) return fail('Os dados vieram vazios. Toque em Tentar de novo.');
   let out;
   try { out = compute(state.profileJSON, todayISO()); } catch (e) { return fail('Erro no cálculo: ' + (e.message || e)); }
   if (out.error) return fail(out.error);
@@ -76,51 +76,67 @@ const LEGEND = [
   ['#FFB8B8', 'Atestado'], ['#EBD69E', 'Treinamento'], ['#B3E3E0', 'Viagem'], ['#DBC2ED', 'Ausência'], ['#FFC2E3', 'A definir'],
 ];
 
+function shiftMonth(ym, delta) {
+  let [y, m] = ym.split('-').map(Number);
+  m += delta; while (m < 1) { m += 12; y--; } while (m > 12) { m -= 12; y++; }
+  return `${y}-${String(m).padStart(2, '0')}`;
+}
+
+// Como no app: Mês/Ano, e o mês volta e avança sem limite (dias fora do cálculo ficam sem cor).
 function renderCalendar() {
-  const months = state.data.months;
-  const idx = Math.max(0, months.findIndex((m) => m.month === state.month));
-  const cur = months[idx] ?? months[0];
-  if (!cur) { $('tab-calendario').innerHTML = '<p class="note">Sem dias calculados.</p>'; return; }
-  state.month = cur.month;
-  const [y, m] = cur.month.split('-').map(Number);
-  const blanks = new Date(y, m - 1, 1).getDay();
-  const today = todayISO();
-  const cells = cur.days.map((d) => {
-    const n = Number(d.date.slice(8));
-    return `<button class="day${d.bordered ? ' bordered' : ''}${d.date === today ? ' is-today' : ''}" style="background:${esc(d.color || 'transparent')}" data-date="${d.date}"
-      title="${esc(d.status)}${d.holiday ? ' · feriado' : ''}">
-      ${d.personal ? '<i class="mk star">★</i>' : ''}${d.offSchedule ? '<i class="mk plus">+</i>' : ''}
-      <span class="num${d.holiday ? ' hol' : ''}">${n}</span>
-      <span class="arrow">${d.disembark ? '⤓' : ''}${d.embark ? '⤒' : ''}</span>
-      ${d.overtime ? '<i class="mk he"></i>' : ''}${d.ticket ? '<i class="mk plane">✈</i>' : ''}${d.lodging ? '<i class="mk bed">🛏</i>' : ''}
-    </button>`;
-  }).join('');
-  $('tab-calendario').innerHTML = `
-    <div class="month-head">
-      <button id="prev-month" ${idx === 0 ? 'disabled' : ''} aria-label="Mês anterior">‹</button>
-      <h2>${MONTHS[m - 1][0].toUpperCase() + MONTHS[m - 1].slice(1)} de ${y}</h2>
-      <button id="next-month" ${idx === months.length - 1 ? 'disabled' : ''} aria-label="Próximo mês">›</button>
-    </div>
-    <div class="grid">
-      ${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((w) => `<span class="wd">${w}</span>`).join('')}
-      ${'<span></span>'.repeat(blanks)}${cells}
-    </div>
-    <p id="day-info" class="day-info"></p>
-    <div class="legend">
-      ${LEGEND.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')}
-      <span><b>⤒</b>Embarque</span><span><b>⤓</b>Desembarque</span><span><b class="plus">+</b>Extra/prorrog./permuta</span>
-      <span><i class="dot"></i>HE</span><span><b class="star">★</b>Pessoal</span><span><b class="star">✈</b>Passagem</span>
-      <span><b>🛏</b>Hospedagem</span><span><b class="hol">12</b>Feriado</span>
-    </div>`;
-  $('prev-month').onclick = () => { state.month = months[idx - 1].month; renderCalendar(); };
-  $('next-month').onclick = () => { state.month = months[idx + 1].month; renderCalendar(); };
-  for (const b of document.querySelectorAll('.day')) {
-    b.onclick = () => {
-      const d = cur.days.find((x) => x.date === b.dataset.date);
-      const br = d.date.split('-').reverse().join('/');
-      $('day-info').textContent = `${br}: ${d.status}${d.holiday ? ' · feriado' : ''}${d.overtime ? ' · com HE' : ''}`;
-    };
+  const el = $('tab-calendario');
+  const [y, m] = state.month.split('-').map(Number);
+  const toggle = `<div class="seg"><button data-y="0" class="${state.yearMode ? '' : 'on'}">Mês</button><button data-y="1" class="${state.yearMode ? 'on' : ''}">Ano</button></div>`;
+  if (state.yearMode) {
+    el.innerHTML = toggle + `<div class="year">${Array.from({ length: 12 }, (_, i) => {
+      const ym = `${y}-${String(i + 1).padStart(2, '0')}`;
+      const mm = monthMarks(ym);
+      const blanks = new Date(y, i, 1).getDay();
+      return `<button class="mini" data-ym="${ym}"><b>${String(i + 1).padStart(2, '0')}/${y}</b><span class="mgrid">${'<i></i>'.repeat(blanks)}${mm.days.map((d) => `<i class="c" style="background:${esc(d.color || 'transparent')}"></i>`).join('')}</span></button>`;
+    }).join('')}</div>`;
+  } else {
+    const cur = monthMarks(state.month);
+    const blanks = new Date(y, m - 1, 1).getDay();
+    const today = todayISO();
+    const cells = cur.days.map((d) => {
+      const n = Number(d.date.slice(8));
+      return `<button class="day${d.bordered ? ' bordered' : ''}${d.date === today ? ' is-today' : ''}" style="background:${esc(d.color || 'transparent')}" data-date="${d.date}"
+        title="${esc(d.status)}${d.holiday ? ' · feriado' : ''}">
+        ${d.personal ? '<i class="mk star">★</i>' : ''}${d.offSchedule ? '<i class="mk plus">+</i>' : ''}
+        <span class="num${d.holiday ? ' hol' : ''}">${n}</span>
+        <span class="arrow">${d.disembark ? '⤓' : ''}${d.embark ? '⤒' : ''}</span>
+        ${d.overtime ? '<i class="mk he"></i>' : ''}${d.ticket ? '<i class="mk plane">✈</i>' : ''}${d.lodging ? '<i class="mk bed">🛏</i>' : ''}
+      </button>`;
+    }).join('');
+    el.innerHTML = toggle + `
+      <div class="month-head">
+        <button id="prev-month" aria-label="Mês anterior">‹</button>
+        <h2>${MONTHS[m - 1][0].toUpperCase() + MONTHS[m - 1].slice(1)} de ${y}</h2>
+        <button id="next-month" aria-label="Próximo mês">›</button>
+      </div>
+      <div class="grid">
+        ${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((w) => `<span class="wd">${w}</span>`).join('')}
+        ${'<span></span>'.repeat(blanks)}${cells}
+      </div>
+      <p id="day-info" class="day-info"></p>
+      <div class="legend">
+        ${LEGEND.map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')}
+        <span><b>⤒</b>Embarque</span><span><b>⤓</b>Desembarque</span><span><b class="plus">+</b>Extra/prorrog./permuta</span>
+        <span><i class="dot"></i>HE</span><span><b class="star">★</b>Pessoal</span><span><b class="star">✈</b>Passagem</span>
+        <span><b>🛏</b>Hospedagem</span><span><b class="hol">12</b>Feriado</span>
+      </div>`;
+    $('prev-month').onclick = () => { state.month = shiftMonth(state.month, -1); renderCalendar(); };
+    $('next-month').onclick = () => { state.month = shiftMonth(state.month, 1); renderCalendar(); };
+    for (const b of el.querySelectorAll('.day')) {
+      b.onclick = () => {
+        const d = cur.days.find((x) => x.date === b.dataset.date);
+        const br = d.date.split('-').reverse().join('/');
+        $('day-info').textContent = `${br}: ${d.status || 'fora do período calculado'}${d.holiday ? ' · feriado' : ''}${d.overtime ? ' · com HE' : ''}`;
+      };
+    }
   }
+  for (const b of el.querySelectorAll('.seg button')) b.onclick = () => { state.yearMode = b.dataset.y === '1'; renderCalendar(); };
+  for (const b of el.querySelectorAll('.mini')) b.onclick = () => { state.month = b.dataset.ym; state.yearMode = false; renderCalendar(); };
 }
 
 function ledger(rows, cols, emptyText) {
