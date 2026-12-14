@@ -242,7 +242,7 @@ function viewMore() {
       ${items.map(([ic, t, route], i) => `<button class="row tap with-icon" data-more="${esc(h)}|${i}"><span class="lead">${ICONS[ic]}</span><span class="grow">${esc(t)}</span><span class="chev">${ICONS.chevron}</span></button>`).join('')}
     </div></div>`).join('')
     + `<div class="section"><div class="section-header">Versão web</div><div class="group">${account}</div>
-       <div class="section-footer">O site lê os mesmos dados do app no seu iCloud e atualiza sozinho. <a href="../privacidade.html">Privacidade</a> · <a href="../suporte.html">Suporte</a></div></div>`;
+       <div class="section-footer">O site lê os mesmos dados do app no seu iCloud e atualiza sozinho. <a href="privacidade.html">Privacidade</a> · <a href="suporte.html">Suporte</a></div></div>`;
 }
 
 // ---------- Eventos de toque ----------
