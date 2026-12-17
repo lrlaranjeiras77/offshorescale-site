@@ -227,7 +227,7 @@ function viewSoon(r) {
 // ---------- Mais ----------
 const MORE = [
   ['Controles', [['calclock', 'Extrato AF', { v: 'screen', screen: 'af', segment: 0 }], ['clockalert', 'Horas extras'], ['clockcircle', 'Banco de Horas', { v: 'screen', screen: 'bh' }],
-    ['airplane', 'Viagens e gastos'], ['star', 'Compromissos pessoais'], ['flag', 'Feriados'], ['warning', 'Pendências']]],
+    ['airplane', 'Viagens e gastos'], ['star', 'Compromissos pessoais'], ['flag', 'Feriados'], ['warning', 'Pendências'], ['book', 'Manual do app']]],
   ['Relatórios', [['docrich', 'Gerar e compartilhar']]],
   ['Configurações', [['person', 'Perfil e escala'], ['doc', 'ACT vigente (PDF)'], ['people', 'Perfis'], ['apps', 'Notificações, Calendário e iCloud'],
     ['lock', 'Privacidade e dados'], ['history', 'Histórico de auditoria'], ['heart', 'Apoie o projeto'], ['info', 'Sobre']]],

@@ -15,6 +15,7 @@ export const ICONS = {
   star: S('<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1-4.5-4.2 6.1-.8z"/>'),
   starfill: F('<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1-4.5-4.2 6.1-.8z"/>'),
   flag: S('<path d="M5 21V4M5 4c4-2 7 2 13 0v9c-6 2-9-2-13 0"/>'),
+  book: S('<path d="M12 6.5C10 5 6.5 4.5 3 5v13.5c3.5-.5 7 0 9 1.5 2-1.5 5.5-2 9-1.5V5c-3.5-.5-7 0-9 1.5z"/><path d="M12 6.5V20"/>'),
   warning: S('<path d="M12 3.5L2.5 20h19z"/><path d="M12 10v4.5M12 17.3v.2"/>'),
   doc: S('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 15.5h6M9 9h2"/>'),
   docrich: S('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h3M8 10h3M13 7h3"/><rect x="8" y="13" width="8" height="5" rx="1"/>'),
