@@ -1,4 +1,4 @@
-import { loadEngine, compute, month as monthMarks, screen as engineScreen } from './engine.js?v=be938b75b7';
+import { loadEngine, compute, month as monthMarks, screen as engineScreen } from './engine.js?v=07e3837690';
 import { CONFIG } from './config.js';
 import { setUpCloud, pullChanges, cloudProfiles, cloudConfigured } from './cloud.js';
 import { icon, ICONS } from './icons.js';
@@ -142,7 +142,7 @@ function viewCalendar(r) {
         ${d.personal ? `<span class="mk star">${ICONS.starfill}</span>` : ''}${d.offSchedule ? `<span class="mk plus">${ICONS.plus}</span>` : ''}
         <span class="num${d.holiday ? ' hol' : ''}">${Number(d.date.slice(8))}</span>
         <span class="arr">${d.disembark ? icon('arrowdown') : ''}${d.embark ? icon('arrowup') : ''}</span>
-        ${d.overtime ? '<span class="mk he"></span>' : ''}${d.ticket ? `<span class="mk plane">${ICONS.airplane}</span>` : ''}${d.lodging ? `<span class="mk bed">${ICONS.bed}</span>` : ''}${d.letter ? `<span class="mk letter">${esc(d.letter)}</span>` : ''}
+        ${d.overtime ? '<span class="mk he"></span>' : ''}${d.ticket ? `<span class="mk plane">${ICONS.airplane}</span>` : ''}${d.lodging ? `<span class="mk bed">${ICONS.bed}</span>` : ''}${d.letter ? `<span class="mk letter">${esc(d.letter)}</span>` : d.shift ? `<span class="mk shift">${d.shift === 'day' ? ICONS.sunfill : ICONS.moonfill}</span>` : ''}
       </button>`).join('');
     const sw = (inner) => `<span class="sw">${inner}</span>`;
     body = `<div class="cal-month"><button data-act="prev" aria-label="Mês anterior">${icon('back')}</button><h2>${monthTitle(r.month)}</h2><button data-act="next" aria-label="Próximo mês">${icon('chevron')}</button></div>
@@ -156,6 +156,7 @@ function viewCalendar(r) {
         <span>${sw(`<span class="ic" style="color:var(--personal)">${ICONS.bed}</span>`)}Hospedagem</span>
         <span>${sw('<span class="hol">12</span>')}<span class="hol">Feriado</span></span>
         <span>${sw('<b class="lt">F</b>')}Folga com Banco de Horas</span><span>${sw('<b class="lt">A</b>')}Abono</span><span>${sw('<b class="lt">FE</b>')}Férias</span>
+        <span>${sw(`<span class="ic">${ICONS.sunfill}</span>`)}Turno de dia</span><span>${sw(`<span class="ic">${ICONS.moonfill}</span>`)}Turno de noite</span>
       </div>`;
   }
   return navbar({ title: 'Calendário' }) + `<div class="seg"><button data-year="0" class="${r.year ? '' : 'on'}">Mês</button><button data-year="1" class="${r.year ? 'on' : ''}">Ano</button></div>` + body;

@@ -39,6 +39,8 @@ export const ICONS = {
   branch: S('<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M18 10c0 4-6 3-11.5 7.5"/>'),
   ferry: F('<path d="M8 3h3v2h2V3h3v4h2l-1 5H7L6 7h2zM3 13h18l-2.5 5.5c-1.3.4-2.2-.2-3-.9-.9.8-2 1.3-3.5 1.3s-2.6-.5-3.5-1.3c-.8.7-1.7 1.3-3 .9zM4 20.5c1.4.5 2.6 0 3.6-.8 1.2.9 2.6 1.3 4.4 1.3s3.2-.4 4.4-1.3c1 .8 2.2 1.3 3.6.8"/>'),
   house: F('<path d="M12 3l9 8h-2.5v9.5h-5V15h-3v5.5h-5V11H3z"/>'),
+  sunfill: S('<circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke-width="2.4"/>'),
+  moonfill: S('<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="currentColor"/>'),
   sun: S('<circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>'),
   equal: S('<circle cx="12" cy="12" r="9.5"/><path d="M8 10h8M8 14h8"/>'),
   question: F('<circle cx="12" cy="12" r="10"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1.1.9-1.1 1.7v.5" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="12" cy="17" r="1.1" fill="#fff"/>'),
