@@ -129,7 +129,7 @@ body.white { background: #fff; }
 .mk.he { right: 5px; top: 50%; width: 9px; height: 9px; margin-top: -2px; border-radius: 50%; background: var(--he); }
 .mk.plane { bottom: 4px; left: 4px; width: 11px; height: 11px; color: var(--personal); }
 .mk.letter { left: 4px; top: 50%; transform: translateY(-50%); font-size: 11px; font-weight: 900; color: #000; line-height: 1; }
-.mk.shift { left: 3px; top: 50%; transform: translateY(-50%); width: 11px; height: 11px; color: #000; }
+.day .shift { font-size: 9px; font-weight: 700; color: #000; line-height: 1; margin-top: 1px; }
 .legend .lt { font-size: 11px; font-weight: 900; color: #000; }
 .mk.bed { bottom: 4px; right: 4px; width: 11px; height: 11px; color: var(--personal); }
 .legend { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; margin: 18px 4px; font-size: 13px; }
