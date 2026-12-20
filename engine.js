@@ -2,7 +2,7 @@ import { makeWasi } from './wasi.js';
 
 // Carrega o motor de regras (o mesmo código Swift do app iOS, compilado para WebAssembly).
 let ex = null;
-export async function loadEngine(url = 'engine.wasm?v=805e36af18', onStep = () => {}) {
+export async function loadEngine(url = 'engine.wasm?v=b915d13908', onStep = () => {}) {
   if (ex) return;
   if (typeof WebAssembly !== 'object') throw new Error('Este navegador está sem WebAssembly (no iPhone, o Modo de Isolamento desliga). Abra no Safari ou no Chrome.');
   const wasi = makeWasi();
