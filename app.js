@@ -1,4 +1,4 @@
-import { loadEngine, compute, month as monthMarks, screen as engineScreen } from './engine.js?v=b915d13908';
+import { loadEngine, compute, month as monthMarks, screen as engineScreen } from './engine.js?v=7cb2195e73';
 import { CONFIG } from './config.js';
 import { setUpCloud, pullChanges, cloudProfiles, cloudConfigured } from './cloud.js';
 import { icon, ICONS } from './icons.js';
@@ -138,10 +138,10 @@ function viewCalendar(r) {
   } else {
     const cur = monthMarks(r.month);
     const today = todayISO();
-    const cells = cur.days.map((d) => `<button class="day${d.bordered ? ' bordered' : ''}${d.date === today ? ' is-today' : ''}" style="background:${esc(d.color || 'transparent')}" data-date="${d.date}">
+    const cells = cur.days.map((d) => `<button class="day${d.bordered ? ' bordered' : ''}${d.shift && (d.ticket || d.lodging) ? ' raised' : ''}${d.date === today ? ' is-today' : ''}" style="background:${esc(d.color || 'transparent')}" data-date="${d.date}">
         ${d.personal ? `<span class="mk star">${ICONS.starfill}</span>` : ''}${d.offSchedule ? `<span class="mk plus">${ICONS.plus}</span>` : ''}
         <span class="num${d.holiday ? ' hol' : ''}">${Number(d.date.slice(8))}</span>
-        <span class="arr">${d.disembark ? icon('arrowdown') : ''}${d.embark ? icon('arrowup') : ''}</span>${d.shift ? `<span class="shift">${esc(d.shift)}</span>` : ''}
+        <span class="arr">${d.disembark ? icon('arrowdown') : ''}${d.embark ? icon('arrowup') : ''}</span>${d.shift ? `<span class="shift">${d.shift === 'Dia' ? ICONS.sunfill : ICONS.moonfill}${esc(d.shift)}</span>` : ''}
         ${d.overtime ? '<span class="mk he"></span>' : ''}${d.ticket ? `<span class="mk plane">${ICONS.airplane}</span>` : ''}${d.lodging ? `<span class="mk bed">${ICONS.bed}</span>` : ''}${d.letter ? `<span class="mk letter">${esc(d.letter)}</span>` : ''}
       </button>`).join('');
     const sw = (inner) => `<span class="sw">${inner}</span>`;
