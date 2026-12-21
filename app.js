@@ -1,4 +1,4 @@
-import { loadEngine, compute, month as monthMarks, screen as engineScreen } from './engine.js?v=d6d5591af7';
+import { loadEngine, compute, month as monthMarks, screen as engineScreen } from './engine.js?v=19af0d0741';
 import { CONFIG } from './config.js';
 import { setUpCloud, pullChanges, cloudProfiles, cloudConfigured } from './cloud.js';
 import { icon, ICONS } from './icons.js';
