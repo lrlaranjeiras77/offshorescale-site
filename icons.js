@@ -19,6 +19,7 @@ export const ICONS = {
   healthsq: S('<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 16.5s-4-2.4-4-5.3A2.2 2.2 0 0 1 12 10a2.2 2.2 0 0 1 4 1.2c0 2.9-4 5.3-4 5.3z"/>'),
   scale: S('<path d="M5 8h14l1.5 12h-17z" fill="currentColor"/><circle cx="12" cy="6" r="2.5"/>'),
   pills: S('<rect x="3" y="9" width="12" height="6" rx="3" transform="rotate(-35 9 12)"/><path d="M7.3 9.4l3.4 4.9"/><circle cx="17.5" cy="16.5" r="3.5"/><path d="M15 19l5-5"/>'),
+  starcircle: S('<circle cx="12" cy="12" r="9.5"/><path d="M12 7l1.5 3.1 3.4.4-2.5 2.3.7 3.3-3.1-1.7-3.1 1.7.7-3.3-2.5-2.3 3.4-.4z" fill="currentColor"/>'),
   warning: S('<path d="M12 3.5L2.5 20h19z"/><path d="M12 10v4.5M12 17.3v.2"/>'),
   doc: S('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 15.5h6M9 9h2"/>'),
   docrich: S('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h3M8 10h3M13 7h3"/><rect x="8" y="13" width="8" height="5" rx="1"/>'),

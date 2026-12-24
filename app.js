@@ -1,4 +1,4 @@
-import { loadEngine, compute, month as monthMarks, screen as engineScreen } from './engine.js?v=faadaf6fd2';
+import { loadEngine, compute, month as monthMarks, screen as engineScreen } from './engine.js?v=6620e3f5aa';
 import { CONFIG } from './config.js';
 import { setUpCloud, pullChanges, cloudProfiles, cloudConfigured } from './cloud.js';
 import { icon, ICONS } from './icons.js';
@@ -92,8 +92,9 @@ function navbar({ title = '', large = false, plus = false } = {}) {
 }
 
 // ---------- Painel ----------
-const CARD_ICONS = { 'Saldo AF': 'calclock', 'Banco de Horas': 'clockcircle', 'HE realizadas': 'hourglass', 'HE pagas': 'checkcircle', 'HE do mês': 'calclock' };
-const CARD_ROUTES = { 'Saldo AF': { v: 'screen', screen: 'af', segment: 0 }, 'Banco de Horas': { v: 'screen', screen: 'bh' } };
+const CARD_ICONS = { 'Saldo AF': 'calclock', 'Banco de Horas': 'clockcircle', 'HE realizadas': 'hourglass', 'HE pagas': 'checkcircle', 'HE do mês': 'calclock', 'HE ACT': 'starcircle' };
+const CARD_ROUTES = { 'Saldo AF': { v: 'screen', screen: 'af', segment: 0 }, 'Banco de Horas': { v: 'screen', screen: 'bh' },
+  'HE do mês': { v: 'screen', screen: 'hemes' }, 'HE ACT': { v: 'screen', screen: 'heact' } };
 function viewPainel() {
   const p = state.data.painel;
   const [y, m, d] = p.today.split('-').map(Number);
