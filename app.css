@@ -181,3 +181,13 @@ body.white { background: #fff; }
 .navbar { background: var(--bg); }
 #screen.white .navbar { background: #fff; }
 .legend .sw .ic svg { stroke-width: 2.6; }
+
+/* Saúde (dono, 24/12/2026): convite do Painel e gráfico do peso. */
+.weight-prompt { display: flex; align-items: center; gap: 12px; width: 100%; margin: 8px 0 16px; padding: 16px; border: 0; border-radius: 14px;
+  background: rgba(0,107,153,.08); text-align: left; cursor: pointer; }
+.weight-prompt > .ic { width: 26px; height: 26px; color: var(--tint); }
+.weight-prompt div { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.weight-prompt b { font-size: 17px; font-weight: 600; }
+.weight-prompt span { font-size: 15px; color: var(--secondary); }
+.row.chart { display: block; padding: 8px 12px; }
+.wchart { width: 100%; height: auto; font-size: 11px; fill: var(--secondary); }

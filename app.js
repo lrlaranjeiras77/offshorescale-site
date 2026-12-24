@@ -1,4 +1,4 @@
-import { loadEngine, compute, month as monthMarks, screen as engineScreen } from './engine.js?v=19af0d0741';
+import { loadEngine, compute, month as monthMarks, screen as engineScreen } from './engine.js?v=faadaf6fd2';
 import { CONFIG } from './config.js';
 import { setUpCloud, pullChanges, cloudProfiles, cloudConfigured } from './cloud.js';
 import { icon, ICONS } from './icons.js';
@@ -112,6 +112,7 @@ function viewPainel() {
       ${p.big ? `<p class="big${p.small ? ' huge' : ''}">${esc(p.big)}</p>` : ''}
       ${p.small ? `<p class="small-line">${esc(p.small)}</p>` : ''}
     </div>
+    ${p.weightPrompt ? `<button class="weight-prompt" data-go-health="1"><span class="ic">${ICONS.scale}</span><div><b>Dia de ${esc(p.weightPrompt)}</b><span>Registre seu peso de hoje</span></div><span class="ic plus">${ICONS.pluscircle}</span></button>` : ''}
     <div class="cards">
       ${p.cards.map((c, i) => `<button class="card${c.negative ? ' neg' : ''}" data-card="${i}"><span class="t">${icon(CARD_ICONS[c.title] || 'calclock')}${esc(c.title)}</span><b>${esc(c.value)}</b></button>`).join('')}
     </div>
@@ -188,9 +189,29 @@ function rowHTML(x, i) {
       return `<button class="row disclosure tap" data-disc="${i}"><span class="grow">${esc(x.title)}</span><span class="tri">${ICONS.chevron}</span></button><div class="disc-body" data-body="${i}" hidden>${(x.children || []).map((c) => rowHTML(c)).join('')}</div>`;
     case 'link':
       return `<button class="row tap with-icon" data-go="${esc(x.target)}">${lead}<span class="grow">${esc(x.title)}</span><span class="chev">${ICONS.chevron}</span></button>`;
+    case 'chart':
+      return `<div class="row chart">${weightChart(x.children || [])}</div>`;
+    case 'more':
+      return `<button class="row action" data-seg="1"><span class="grow">${esc(x.title)}</span></button>`;
     default:
       return '';
   }
+}
+// Gráfico do peso (Saúde), como o do app: linha azul e pontos por momento (embarque laranja, desembarque verde, outro cinza).
+function weightChart(pts) {
+  const W = 320, H = 196, L = 34, R = 10, T = 20, B = 40;
+  const vs = pts.map((p) => Number(p.value)), ts = pts.map((p) => new Date(p.title + 'T12:00:00').getTime());
+  const lo = Math.min(...vs) - 1, hi = Math.max(...vs) + 1, t0 = Math.min(...ts), t1 = Math.max(...ts) || t0 + 1;
+  const x = (t) => L + (t1 === t0 ? (W - L - R) / 2 : ((t - t0) / (t1 - t0)) * (W - L - R)), y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const color = { Embarque: '#FF9500', Desembarque: '#34C759' };
+  const ticks = [lo, (lo + hi) / 2, hi].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#E5E5EA"/><text x="${L - 4}" y="${y(v) + 4}" text-anchor="end">${v.toFixed(0)}</text>`).join('');
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(ts[i]).toFixed(1)},${y(vs[i]).toFixed(1)}`).join('');
+  const dots = pts.map((p, i) => `<circle cx="${x(ts[i]).toFixed(1)}" cy="${y(vs[i]).toFixed(1)}" r="4" fill="${color[p.caption] || '#8E8E93'}"/>`).join('');
+  const fmt = (t) => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  const legend = ['Embarque', 'Desembarque', 'Outro dia'].map((k, i) => `<circle cx="${L + i * 95}" cy="${H - 8}" r="4" fill="${color[k] || '#8E8E93'}"/><text x="${L + 8 + i * 95}" y="${H - 4}">${k}</text>`).join('');
+  return `<svg class="wchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico do peso">${ticks}<text x="4" y="11">kg</text>
+    <path d="${line}" fill="none" stroke="var(--tint)" stroke-width="2"/>${dots}
+    <text x="${L}" y="${H - B + 16}">${fmt(t0)}</text><text x="${W - R}" y="${H - B + 16}" text-anchor="end">${fmt(t1)}</text>${legend}</svg>`;
 }
 function sectionsHTML(sections) {
   return sections.map((s) => s.rows.length || s.header ? `<div class="section">${s.header ? `<div class="section-header">${esc(s.header)}</div>` : ''}
@@ -227,7 +248,7 @@ function viewSoon(r) {
 // ---------- Mais ----------
 const MORE = [
   ['Controles', [['calclock', 'Extrato AF', { v: 'screen', screen: 'af', segment: 0 }], ['clockalert', 'Horas extras'], ['clockcircle', 'Banco de Horas', { v: 'screen', screen: 'bh' }],
-    ['airplane', 'Viagens e gastos'], ['star', 'Compromissos pessoais'], ['flag', 'Feriados'], ['warning', 'Pendências'], ['book', 'Manual do app']]],
+    ['airplane', 'Viagens e gastos'], ['star', 'Compromissos pessoais'], ['healthsq', 'Saúde', { v: 'screen', screen: 'health', segment: 0 }], ['flag', 'Feriados'], ['warning', 'Pendências'], ['book', 'Manual do app']]],
   ['Relatórios', [['docrich', 'Gerar e compartilhar']]],
   ['Configurações', [['person', 'Perfil e escala'], ['doc', 'ACT vigente (PDF)'], ['people', 'Perfis'], ['apps', 'Notificações, Calendário e iCloud'],
     ['lock', 'Privacidade e dados'], ['history', 'Histórico de auditoria'], ['heart', 'Apoie o projeto'], ['info', 'Sobre']]],
@@ -278,6 +299,7 @@ function bind(el, r) {
     const [, t, route] = MORE.find(([x]) => x === h)[1][Number(i)];
     push(route ? { ...route } : { v: 'soon', title: t });
   };
+  for (const b of el.querySelectorAll('[data-go-health]')) b.onclick = () => push({ v: 'screen', screen: 'health', segment: 0 });
   const picker = el.querySelector('#profile-picker');
   if (picker) picker.onchange = () => {
     state.profileId = picker.value;
