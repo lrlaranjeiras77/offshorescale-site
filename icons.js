@@ -53,6 +53,17 @@ export const ICONS = {
   cap: F('<path d="M12 4L1.5 9 12 14l8-3.8V16h1.8V9zM6 12.6V16c1.7 1.5 3.7 2.3 6 2.3s4.3-.8 6-2.3v-3.4L12 15.6z"/>'),
   swap: S('<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>'),
   phone: S('<path d="M5 4h4l1.5 4.5-2.3 1.5a11 11 0 0 0 5.8 5.8l1.5-2.3L20 15v4a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4z"/>'),
+  car: S('<path d="M5 16.5V12l2-5h10l2 5v4.5"/><path d="M3.5 12h17v5h-17z"/><circle cx="7.5" cy="17.5" r="1.6" fill="currentColor"/><circle cx="16.5" cy="17.5" r="1.6" fill="currentColor"/>'),
+  fork: S('<path d="M7 3v7a2 2 0 0 0 4 0V3M9 3v18M16 21V3c-2 1-3 4-3 7 0 2 1 3 3 3"/>'),
+  tag: S('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3" fill="currentColor"/>'),
+  paid: S('<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/>'),
+  bank: S('<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 4v3.5h3.5"/><path d="M12 8v4.2l2.8 1.8"/>'),
+  xmark: S('<path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z"/><path d="M9 9l6 6M15 9l-6 6"/>'),
+  globe: S('<circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c3 3 3 16 0 19M12 2.5c-3 3-3 16 0 19"/>'),
+  laptop: S('<rect x="4.5" y="5" width="15" height="10" rx="1.5"/><path d="M2 18.5h20"/>'),
+  cup: S('<path d="M4 8h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 9.5h1.5a2.5 2.5 0 0 1 0 5H16M6 3.5v2M10 3.5v2M14 3.5v2"/>'),
+  choco: S('<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M5 9h14M5 15h14M12 3v18"/>'),
+  party: S('<path d="M4 20l4-12 8 8z"/><path d="M14 4l1 2M19 8l2-1M17 3l-1 3M20 12l-3-1"/>'),
   bus: S('<rect x="4.5" y="3" width="15" height="15" rx="3"/><path d="M4.5 11h15M8 21v-3M16 21v-3"/><circle cx="8.5" cy="14.5" r=".8" fill="currentColor"/><circle cx="15.5" cy="14.5" r=".8" fill="currentColor"/>'),
 };
 export const icon = (name, cls = '') => `<span class="ic ${cls}">${ICONS[name] ?? ''}</span>`;

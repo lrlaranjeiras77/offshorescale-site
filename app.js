@@ -1,4 +1,4 @@
-import { loadEngine, compute, month as monthMarks, screen as engineScreen } from './engine.js?v=f2760e242d';
+import { loadEngine, compute, month as monthMarks, screen as engineScreen } from './engine.js?v=c4e0da4249';
 import { CONFIG } from './config.js';
 import { setUpCloud, pullChanges, cloudProfiles, cloudConfigured } from './cloud.js';
 import { icon, ICONS } from './icons.js';
@@ -77,7 +77,7 @@ function render(scrollTop) {
   const white = r.v === 'painel' || r.v === 'calendario' || r.v === 'lancamentos-top';
   document.body.classList.toggle('white', white);
   el.classList.toggle('white', white);
-  const views = { painel: viewPainel, calendario: viewCalendar, lancamentos: viewEntries, mais: viewMore, screen: viewScreen, soon: viewSoon };
+  const views = { painel: viewPainel, calendario: viewCalendar, lancamentos: viewEntries, mais: viewMore, screen: viewScreen, soon: viewSoon, page: viewPage };
   el.innerHTML = views[r.v](r);
   bind(el, r);
   if (scrollTop) window.scrollTo(0, 0);
@@ -94,7 +94,8 @@ function navbar({ title = '', large = false, plus = false } = {}) {
 // ---------- Painel ----------
 const CARD_ICONS = { 'Saldo AF': 'calclock', 'Banco de Horas': 'clockcircle', 'HE realizadas': 'hourglass', 'HE pagas': 'checkcircle', 'HE do mês': 'calclock', 'HE ACT': 'starcircle' };
 const CARD_ROUTES = { 'Saldo AF': { v: 'screen', screen: 'af', segment: 0 }, 'Banco de Horas': { v: 'screen', screen: 'bh' },
-  'HE do mês': { v: 'screen', screen: 'hemes' }, 'HE ACT': { v: 'screen', screen: 'heact' } };
+  'HE do mês': { v: 'screen', screen: 'hemes' }, 'HE ACT': { v: 'screen', screen: 'heact' },
+  'HE realizadas': { v: 'screen', screen: 'herealizadas' }, 'HE pagas': { v: 'screen', screen: 'hepagas', segment: 0 } };
 function viewPainel() {
   const p = state.data.painel;
   const [y, m, d] = p.today.split('-').map(Number);
@@ -166,9 +167,12 @@ function viewCalendar(r) {
 // ---------- Telas em lista (mesmo conteúdo do app, vindo do motor) ----------
 function rowHTML(x, i) {
   const val = x.value != null ? `<span class="value${x.negative ? ' neg' : ''}">${esc(x.value)}</span>` : '';
-  const lead = x.icon ? `<span class="lead">${ICONS[{ 'star.fill': 'starfill', 'plus.circle': 'pluscircle' }[x.icon] || x.icon] || ''}</span>` : '';
+  const lead = x.icon && ICON_OK(x.icon) ? `<span class="lead${x.icon === 'star.fill' ? ' purple' : ''}">${ICONS[ICON_NAME(x.icon)]}</span>` : '';
+  const go = x.target ? ` data-go="${esc(x.target)}"` : '';
+  const sub = x.subtitle ? `<div class="sub">${esc(x.subtitle)}</div>` : '';
   switch (x.kind) {
     case 'labeled':
+      if (x.target) return `<div class="row"><span class="grow">${esc(x.title)}</span><button class="linkbtn"${go}>${esc(x.value)}</button></div>`;
       return `<div class="row${x.secondary ? ' small' : ''}"><span class="grow${x.bold ? ' head' : ''}">${esc(x.title)}</span>${val}</div>`;
     case 'note':
       return `<div class="row"><span class="grow note">${esc(x.title)}</span></div>`;
@@ -179,17 +183,43 @@ function rowHTML(x, i) {
     case 'action':
       return `<button class="row action${x.negative ? ' neg' : ''}${x.icon ? ' with-icon' : ''}" data-act="only-app">${lead}<span class="grow">${esc(x.title)}</span></button>`;
     case 'check':
+      if (x.icon === 'square') return `<button class="row action box" data-act="only-app"><span class="ic sq${x.checked ? ' on' : ''}">${x.checked ? '✓' : ''}</span><span class="grow"><b>${esc(x.title)}</b></span></button>`;
+      if (x.value != null) return `<div class="row"><span class="grow${x.target ? ' tap' : ''}"${go}><span class="line"><span class="head">${esc(x.title)}</span>${val}</span>${sub}${x.balance ? `<div class="cap warn">${esc(x.balance)}</div>` : ''}</span><button class="check${x.checked ? ' on' : ''}" data-act="only-app" aria-label="${x.checked ? 'Paga' : 'A receber'}"></button></div>`;
       return `<div class="row"><span class="grow">${x.caption ? `<div class="cap">${esc(x.caption)}</div>` : ''}${esc(x.title)}</span><button class="check${x.checked ? ' on' : ''}" data-act="only-app" aria-label="${x.checked ? 'Pago' : 'A receber'}"></button></div>`;
+    case 'he': {
+      const dest = x.caption ? `<div class="dest ${x.icon === 'bank' ? 'indigo' : 'teal'}">${ICONS[x.icon] ? `<span class="ic">${ICONS[x.icon]}</span>` : ''}${esc(x.caption)}</div>` : '';
+      const btns = (x.children || []).map((b) => `<button class="pill ${esc(b.icon)}" data-act="only-app">${b.icon === 'on' ? `<span class="ic">${ICONS.checkcircle}</span>` : ''}${esc(b.title)}</button>`).join('');
+      const leadIc = !x.caption && ICONS[ICON_NAME(x.icon)] ? `<span class="ic lead-in${x.negative ? ' warn' : ''}">${ICONS[ICON_NAME(x.icon)]}</span>` : '';
+      return `<div class="row he"><div class="line">${leadIc}<span class="head grow${x.negative ? ' warn' : ''}">${esc(x.title)}</span>${val}</div>${sub}${dest}${x.balance ? `<div class="cap warn">${esc(x.balance)}</div>` : ''}${btns ? `<div class="pills">${btns}</div>` : ''}</div>`;
+    }
+    case 'toggle':
+      return `<div class="row"><span class="grow"><span class="${x.checked === false ? 'strike' : ''}">${esc(x.title)}</span>${sub}</span><button class="switch${x.checked ? ' on' : ''}" data-act="only-app" aria-label="${x.checked ? 'Ligado' : 'Desligado'}"></button></div>`;
+    case 'ok':
+      return `<div class="row"><span class="ic" style="width:22px;height:22px;color:var(--green)">${ICONS.seal}</span><span class="grow" style="color:var(--green)">${esc(x.title)}</span></div>`;
+    case 'bars':
+      return `<div class="row he${x.target ? ' tap' : ''}"${go}>${barChart(x.children || [])}${x.value ? `<div class="avg">— ${esc(x.value)}</div>` : ''}${x.subtitle ? `<div class="sub">${esc(x.subtitle)}</div>` : ''}${x.caption ? `<div class="sub">${esc(x.caption)}</div>` : ''}</div>`;
+    case 'ticket':
+      return `<div class="row he"><div class="line"><span class="ic lead-in tint">${ICONS[x.icon] || ''}</span><span class="head grow">${esc(x.title)}</span>${val}</div>${(x.children || []).map((c) => `<div class="kv"><span>${esc(c.title)}</span><span>${esc(c.value)}</span></div>`).join('')}</div>`;
+    case 'simulate':
+      return `<div class="row"><span class="grow">Milhas da passagem</span><input class="sim" data-sim="miles" inputmode="numeric" placeholder="0"></div>
+        <div class="row"><span class="grow">Preço em dinheiro (R$)</span><input class="sim" data-sim="cash" inputmode="numeric" placeholder="Opcional"></div>
+        <div class="sim-out" data-avg="${esc(x.value ?? '')}">${x.caption ? `<div class="row"><span class="grow note">${esc(x.caption)}</span></div>` : ''}</div>`;
+    case 'audit': {
+      const when = new Date(Number(x.value) * 1000).toLocaleString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      return `<div class="row he"><div style="font-size:15px">${esc(x.title)}</div>${x.caption ? `<div class="sub" style="color:inherit">${esc(x.caption)}</div>` : ''}<div class="sub small">${esc(when)} · ${esc(x.subtitle)}</div></div>`;
+    }
+    case 'icloud':
+      return `<div class="row"><span class="grow">${esc(x.title)}</span><span class="value">${esc(state.mode === 'demo' ? 'Demonstração' : state.lastSync ? 'Sincronizado às ' + state.lastSync.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : 'Sincronizando…')}</span></div>`;
     case 'ledger':
       return `<div class="row${x.secondary ? ' secondary' : ''}"><span class="grow">${x.caption ? `<div class="cap">${esc(x.caption)}</div>` : ''}<span style="font-size:15px">${esc(x.title)}</span></span>
         <span class="amt"><span style="color:${x.negative ? 'var(--red)' : 'inherit'}">${esc(x.value)}</span><small>${esc(x.balance)}</small></span>
         ${x.checked ? `<span class="ic" style="width:22px;height:22px;color:var(--green)">${ICONS.checkcircle}</span>` : ''}</div>`;
     case 'headline':
-      return `<div class="row${x.target ? ' tap' : ''}${lead ? ' with-icon' : ''}" ${x.target ? 'data-act="only-app"' : ''}>${lead}<span class="grow">${x.caption && !x.subtitle ? `<div class="cap">${esc(x.caption)}</div>` : ''}<div class="head">${esc(x.title)}</div>${x.subtitle ? `<div class="sub">${esc(x.subtitle)}</div>` : ''}${x.caption && x.subtitle ? `<div class="cap">${esc(x.caption)}</div>` : ''}</span>${val}${x.target ? `<span class="chev">${ICONS.chevron}</span>` : ''}</div>`;
+      return `<div class="row${x.target ? ' tap' : ''}${lead ? ' with-icon' : ''}"${go}>${lead}<span class="grow">${x.caption && !x.subtitle ? `<div class="cap">${esc(x.caption)}</div>` : ''}<div class="head${x.negative ? ' warn' : ''}">${esc(x.title)}</div>${x.subtitle ? `<div class="sub">${esc(x.subtitle)}</div>` : ''}${x.caption && x.subtitle ? `<div class="cap">${esc(x.caption)}</div>` : ''}${payLine(x.balance)}</span>${val}${x.target ? `<span class="chev">${ICONS.chevron}</span>` : ''}</div>`;
     case 'disclosure':
       return `<button class="row disclosure tap" data-disc="${i}"><span class="grow">${esc(x.title)}</span><span class="tri">${ICONS.chevron}</span></button><div class="disc-body" data-body="${i}" hidden>${(x.children || []).map((c) => rowHTML(c)).join('')}</div>`;
     case 'link':
-      return `<button class="row tap with-icon" data-go="${esc(x.target)}">${lead}<span class="grow">${esc(x.title)}</span><span class="chev">${ICONS.chevron}</span></button>`;
+      return `<button class="row tap${lead ? ' with-icon' : ''}"${go}>${lead}<span class="grow"><span class="${x.subtitle ? 'head' : ''}">${esc(x.title)}</span>${x.subtitle ? `<div class="sub${x.negative ? ' neg' : ''}">${esc(x.subtitle)}</div>` : ''}</span>${x.value != null ? `<span class="value-col"><b>${esc(x.value)}</b>${x.caption ? `<small>${esc(x.caption)}</small>` : ''}</span>` : ''}<span class="chev">${ICONS.chevron}</span></button>`;
     case 'chart':
       return `<div class="row chart">${weightChart(x.children || [])}</div>`;
     case 'more':
@@ -197,6 +227,30 @@ function rowHTML(x, i) {
     default:
       return '';
   }
+}
+const ICON_NAME = (n) => ({ 'star.fill': 'starfill', 'plus.circle': 'pluscircle' }[n] || n);
+const ICON_OK = (n) => !!ICONS[ICON_NAME(n)];
+// Linha de pagamento da HE ACT (dono, 25/12/2026): Paga, Confirmar pagamento ou Confirme primeiro em HE realizadas.
+function payLine(b) {
+  if (!b) return '';
+  if (!b.startsWith('pay:')) return `<div class="cap ${b.startsWith('Toque') ? 'tint' : 'warn'}">${esc(b)}</div>`;
+  const t = b.slice(4);
+  if (t === 'Paga') return `<button class="pill on" data-act="only-app"><span class="ic">${ICONS.checkcircle}</span>Paga</button>`;
+  if (t === 'Confirmar pagamento') return `<button class="pill prominent" data-act="only-app"><span class="ic">${ICONS.paid}</span>Confirmar pagamento</button>`;
+  return `<div class="cap warn">${esc(t)}</div>`;
+}
+// Gráfico de barras por mês (Viagens e gastos), como o do app: mês destacado mais forte e média tracejada laranja.
+function barChart(bars) {
+  const W = 320, H = 180, L = 44, R = 6, T = 10, B = 22;
+  const vals = bars.map((b) => Number(b.value) / 100), max = Math.max(1, ...vals);
+  const nz = vals.filter((v) => v > 0), avg = nz.length ? nz.reduce((a, b) => a + b, 0) / nz.length : 0;
+  const bw = (W - L - R) / bars.length, y = (v) => T + (1 - v / max) * (H - T - B);
+  const brl = (v) => 'R$ ' + Math.round(v).toLocaleString('pt-BR');
+  const grid = [0, max / 2, max].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#E5E5EA"/><text x="${L - 4}" y="${y(v) + 4}" text-anchor="end">${brl(v)}</text>`).join('');
+  const hl = bars.some((b) => b.checked);
+  const rects = bars.map((b, i) => `<rect x="${(L + i * bw + bw * 0.18).toFixed(1)}" y="${y(vals[i]).toFixed(1)}" width="${(bw * 0.64).toFixed(1)}" height="${(H - B - y(vals[i])).toFixed(1)}" rx="2" fill="var(--tint)" opacity="${!hl || b.checked ? 1 : 0.45}"/><text x="${(L + i * bw + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${esc(b.title)}</text>`).join('');
+  const avgLine = avg > 0 ? `<line x1="${L}" x2="${W - R}" y1="${y(avg)}" y2="${y(avg)}" stroke="#FF9500" stroke-width="1.5" stroke-dasharray="5 3"/>` : '';
+  return `<svg class="wchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de gastos por mês">${grid}${rects}${avgLine}</svg>`;
 }
 // Gráfico do peso (Saúde), como o do app: linha azul e pontos por momento (embarque laranja, desembarque verde, outro cinza).
 function weightChart(pts) {
@@ -221,18 +275,22 @@ function sectionsHTML(sections) {
 }
 
 function requestScreen(r) {
-  return engineScreen({ screen: r.screen, month: r.month, date: r.date, segment: r.segment ?? 0, today: todayISO() });
+  return engineScreen({ screen: r.screen, month: r.month, date: r.date, key: r.key, segment: r.segment ?? 0, today: todayISO() });
 }
 function viewScreen(r) {
   const s = requestScreen(r);
   if (s.error) return navbar({ title: 'Erro' }) + `<p class="note">${esc(s.error)}</p>`;
   const segs = s.segments ? `<div class="seg">${s.segments.map((t, i) => `<button data-seg="${i}" class="${i === s.segment ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>` : '';
-  const nav = s.monthNav ? `<div class="month-nav"><button data-act="prev" aria-label="Mês anterior">${icon('back')}</button><h2>${esc(s.monthNav)}</h2><button data-act="next" aria-label="Próximo mês">${icon('chevron')}</button></div>` : '';
+  const nav = s.monthNav ? `<div class="month-nav"><button data-act="prev" aria-label="Mês anterior">${icon('back')}</button><h2>${esc(s.monthNav)}</h2><button data-act="next" aria-label="Próximo mês">${icon('chevron')}</button></div>`
+    : s.yearNav ? `<div class="month-nav"><button data-act="prevy" aria-label="Ano anterior">${icon('back')}</button><h2>${esc(s.yearNav)}</h2><button data-act="nexty" aria-label="Próximo ano">${icon('chevron')}</button></div>` : '';
   let middle;
   if (segs && s.monthNavInCard) middle = `<div class="section"><div class="group">${segs}${nav}</div></div>`;
   else if (segs) middle = `<div class="section"><div class="group" style="padding-bottom:10px">${segs}</div></div>`;
   else middle = nav ? `<div class="section"><div class="group">${nav}</div></div>` : '';
-  return navbar({ title: s.title, large: s.largeTitle, plus: s.plusButton }) + sectionsHTML(s.top) + middle + sectionsHTML(s.sections);
+  // Telas com controle segmentado entre o resumo do topo e as seções (ex.: extrato de um tipo de gasto).
+  if (segs && s.top.length && nav) middle = `<div class="section"><div class="group">${nav}</div></div>` + sectionsHTML(s.top) + `<div class="section"><div class="group" style="padding-bottom:10px">${segs}</div></div>`;
+  const topHTML = segs && s.top.length && nav ? '' : sectionsHTML(s.top);
+  return navbar({ title: s.title, large: s.largeTitle, plus: s.plusButton }) + topHTML + middle + sectionsHTML(s.sections);
 }
 
 function viewEntries(r) {
@@ -246,13 +304,46 @@ function viewSoon(r) {
   return navbar({ title: r.title }) + `<div class="section"><div class="group"><div class="row"><span class="grow note">Esta tela ainda não está na versão web. Abra no app do iPhone; ela chega aqui nas próximas etapas.</span></div></div></div>`;
 }
 
+// Telas que não dependem do cálculo (mesmos textos do app).
+const PAGES = {
+  guide: () => ({ title: 'Manual do app', body: `<div class="section"><div class="group"><div class="row"><span class="grow">O manual completo (guia de uso em PDF) está no app do iPhone e do iPad, em Mais › Manual do app.</span></div></div></div>` }),
+  reports: () => ({ title: 'Relatórios', body: `<div class="section"><div class="section-header">Relatório</div><div class="group">
+      ${['Extrato AF', 'Extrato HE', 'Extrato Banco de Horas', 'Histórico de permutas', 'Histórico de férias', 'Projeção de escala'].map((t) => `<div class="row"><span class="grow">${t}</span></div>`).join('')}</div></div>
+    <div class="section"><div class="group"><button class="row action" data-act="only-app"><span class="grow">Gerar relatório</span></button></div>
+    <div class="section-footer">O relatório (PDF, CSV ou Excel) é gerado no aparelho, pelo app no iPhone ou iPad, e compartilhado somente quando você escolher. Nada é enviado automaticamente ao RH. Não contém valores monetários.</div></div>` }),
+  act: () => ({ title: 'ACT vigente', body: `<div class="section"><div class="group"><div class="row"><span class="grow">Para consultar o acordo coletivo pelo app, importe o PDF que você recebeu (do e-mail, do site do sindicato ou do app Arquivos). Ele fica só no aparelho onde foi importado e não vai para o iCloud nem para o site.</span></div>
+    <button class="row action with-icon" data-act="only-app"><span class="lead">${ICONS.doc}</span><span class="grow">Importar PDF do ACT</span></button></div></div>` }),
+  profiles: () => {
+    const list = state.mode === 'demo' ? [{ id: 'demo', name: state.data.painel.profileName || 'Demonstração' }] : cloudProfiles();
+    return { title: 'Perfis', body: `<div class="section"><div class="group">${list.map((p) => `<button class="row tap" data-profile="${esc(p.id)}"><span class="grow">${esc(p.name)}</span>${p.id === state.profileId || list.length === 1 ? `<span class="ic" style="width:20px;height:20px;color:var(--tint)">✓</span>` : ''}</button>`).join('')}
+      <button class="row action" data-act="only-app"><span class="grow">Novo perfil</span></button></div></div>` };
+  },
+  support: () => ({ title: 'Apoie o projeto', body: `<div class="section"><div class="group"><div class="row he"><span class="ic" style="width:40px;height:40px;color:#FF2D55">${ICONS.heart}</span>
+      <div class="head" style="font-size:17px">O Offshore Scale é gratuito e continuará gratuito.</div>
+      <div class="sub">Ele é mantido por um trabalhador offshore, nas horas de folga. Se o app te ajuda no dia a dia e você quiser contribuir com os custos de manutenção e publicação, escolha um valor abaixo. É totalmente opcional, não recorrente e não muda nada no app.</div></div></div></div>
+    <div class="section"><div class="section-header">Escolha um valor</div><div class="group">
+      ${[['cup', 'Um café', 'Para um início de embarque com energia', 'R$ 2,99'], ['choco', 'Um chocolate', 'Para adoçar o dia a dia', 'R$ 5,99'], ['party', 'Um brinde!', 'Para comemorarmos mais um embarque seguro e satisfatório', 'R$ 10,99']]
+        .map(([ic, t, d, pr]) => `<button class="row tap with-icon" data-act="only-app-support"><span class="lead" style="color:#FF9500">${ICONS[ic]}</span><span class="grow"><span class="head">${t}</span><div class="sub">${d}</div></span><span class="price">${pr}</span></button>`).join('')}</div>
+      <div class="section-footer">Pagamento único, feito pela Apple com a forma de pagamento do seu Apple ID, pelo app no iPhone ou iPad. Não é assinatura e não se renova.</div></div>` }),
+  about: () => ({ title: 'Sobre', body: `<div class="section"><div class="group"><div class="row"><span class="grow">Versão</span><span class="value">Web (mesmo motor do app)</span></div>
+      <div class="row"><span class="grow">Offshore Scale é um aplicativo independente para trabalhadores offshore acompanharem escalas, AF, HE e Banco de Horas.</span></div>
+      <div class="row"><span class="grow note">Não possui vínculo com qualquer empresa ou entidade sindical e não usa marcas de terceiros. Não calcula salários, impostos ou valores monetários.</span></div></div></div>
+    <div class="section"><div class="section-header">Referência normativa</div><div class="group"><div class="row"><span class="grow note" style="color:inherit">Regras baseadas no Acordo Coletivo de Trabalho 2025–2027 informado pelo usuário. Quando o acordo não fornece informação suficiente, o app sinaliza a pendência e não inventa créditos ou débitos.</span></div></div></div>` }),
+};
+function viewPage(r) {
+  const p = PAGES[r.page]();
+  return navbar({ title: p.title, plus: r.page === 'profiles' ? false : false }) + p.body;
+}
+
 // ---------- Mais ----------
 const MORE = [
-  ['Controles', [['calclock', 'Extrato AF', { v: 'screen', screen: 'af', segment: 0 }], ['clockalert', 'Horas extras'], ['clockcircle', 'Banco de Horas', { v: 'screen', screen: 'bh' }],
-    ['airplane', 'Viagens e gastos'], ['star', 'Compromissos pessoais'], ['healthsq', 'Saúde', { v: 'screen', screen: 'health', segment: 0 }], ['flag', 'Feriados'], ['warning', 'Pendências'], ['book', 'Manual do app']]],
-  ['Relatórios', [['docrich', 'Gerar e compartilhar']]],
-  ['Configurações', [['person', 'Perfil e escala'], ['doc', 'ACT vigente (PDF)'], ['people', 'Perfis'], ['apps', 'Notificações, Calendário e iCloud'],
-    ['lock', 'Privacidade e dados'], ['history', 'Histórico de auditoria'], ['heart', 'Apoie o projeto'], ['info', 'Sobre']]],
+  ['Controles', [['calclock', 'Extrato AF', { v: 'screen', screen: 'af', segment: 0 }], ['clockalert', 'Horas extras', { v: 'screen', screen: 'hepagas', segment: 0 }], ['clockcircle', 'Banco de Horas', { v: 'screen', screen: 'bh' }],
+    ['airplane', 'Viagens e gastos', { v: 'screen', screen: 'travel' }], ['star', 'Compromissos pessoais', { v: 'screen', screen: 'personal' }], ['healthsq', 'Saúde', { v: 'screen', screen: 'health', segment: 0 }],
+    ['flag', 'Feriados', { v: 'screen', screen: 'holidays' }], ['warning', 'Pendências', { v: 'screen', screen: 'pendings' }], ['book', 'Manual do app', { v: 'page', page: 'guide' }]]],
+  ['Relatórios', [['docrich', 'Gerar e compartilhar', { v: 'page', page: 'reports' }]]],
+  ['Configurações', [['person', 'Perfil e escala', { v: 'screen', screen: 'profile' }], ['doc', 'ACT vigente (PDF)', { v: 'page', page: 'act' }], ['people', 'Perfis', { v: 'page', page: 'profiles' }],
+    ['apps', 'Notificações, Calendário e iCloud', { v: 'screen', screen: 'integrations' }], ['lock', 'Privacidade e dados', { v: 'screen', screen: 'privacy' }],
+    ['history', 'Histórico de auditoria', { v: 'screen', screen: 'audit', segment: 0 }], ['heart', 'Apoie o projeto', { v: 'page', page: 'support' }], ['info', 'Sobre', { v: 'page', page: 'about' }]]],
 ];
 function viewMore() {
   const list = cloudProfiles();
@@ -277,6 +368,10 @@ function bind(el, r) {
       if (a === 'only-app') return toast(ONLY_APP);
       if (a === 'only-app-support') return toast('O apoio ao projeto é feito pelo app no iPhone (Mais › Apoie o projeto).');
       if (a === 'exit-demo') { location.href = location.pathname; return; }
+      if (a === 'prevy' || a === 'nexty') {
+        r.month = shiftMonth(r.month || todayISO().slice(0, 7), a === 'prevy' ? -12 : 12);
+        return render(false);
+      }
       if (a === 'prev' || a === 'next') {
         const d = a === 'prev' ? -1 : 1;
         r.month = shiftMonth(r.month || todayISO().slice(0, 7), d);
@@ -299,6 +394,31 @@ function bind(el, r) {
     const [h, i] = b.dataset.more.split('|');
     const [, t, route] = MORE.find(([x]) => x === h)[1][Number(i)];
     push(route ? { ...route } : { v: 'soon', title: t });
+  };
+  for (const b of el.querySelectorAll('[data-go]')) b.onclick = (ev) => {
+    ev.stopPropagation();
+    const [kind, key, month] = b.dataset.go.split('|');
+    if (kind === 'month') { r.month = key; return render(true); }
+    if (kind === 'url') return window.open(key, '_blank');
+    if (kind === 'only-app' || kind === 'chevron' || !key && !month && kind !== 'travelentries') return toast(ONLY_APP);
+    push({ v: 'screen', screen: kind, key: key || undefined, month: month || (kind === 'travelyear' ? key + '-01' : r.month), segment: 0 });
+  };
+  for (const inp of el.querySelectorAll('[data-sim]')) inp.oninput = () => {
+    if (inp.dataset.sim === 'cash') { const d = inp.value.replace(/\D/g, '').replace(/^0+/, ''); inp.value = d ? (Number(d) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : ''; }
+    const out = el.querySelector('.sim-out'), avg = Number(out.dataset.avg);
+    const miles = Number(el.querySelector('[data-sim="miles"]').value.replace(/\D/g, ''));
+    const cash = Math.round(Number(el.querySelector('[data-sim="cash"]').value.replace(/\./g, '').replace(',', '.') || 0) * 100);
+    if (!avg || !miles) { out.innerHTML = ''; return; }
+    const v = Math.round(miles * avg / 1000), brl = (c) => 'R$ ' + (c / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const diff = cash - v;
+    out.innerHTML = `<div class="row"><span class="grow">Custo em milhas</span><span class="value">${brl(v)}</span></div>`
+      + (cash > 0 ? `<div class="row"><span class="grow head" style="color:${diff > 0 ? 'var(--green)' : diff < 0 ? '#FF9500' : 'inherit'}">${diff > 0 ? `Pagar com milhas sai ${brl(diff)} mais barato.` : diff < 0 ? `Pagar em dinheiro sai ${brl(-diff)} mais barato.` : 'Os dois custam o mesmo.'}</span></div>` : '');
+  };
+  for (const b of el.querySelectorAll('[data-profile]')) b.onclick = () => {
+    if (state.mode === 'demo') return;
+    state.profileId = b.dataset.profile;
+    state.profileJSON = cloudProfiles().find((p) => p.id === state.profileId)?.json;
+    recompute();
   };
   for (const b of el.querySelectorAll('[data-go-health]')) b.onclick = () => push({ v: 'screen', screen: 'health', segment: 0 });
   const picker = el.querySelector('#profile-picker');
